@@ -17,7 +17,11 @@ erl_crash.dump
 *.ez
 
 # Ignore package tarball (built via "mix hex.build").
-live_logger-*.tar
+live_dashboard_logger-*.tar
 
 # Temporary files, for example, from tests.
 /tmp/
+
+# Editor and OS files.
+/.elixir_ls/
+.DS_Store

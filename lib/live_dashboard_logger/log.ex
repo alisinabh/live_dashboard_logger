@@ -1,33 +1,20 @@
 defmodule LiveDashboardLogger.Log do
-  @moduledoc """
-  Simple Log struct
-  """
+  @moduledoc false
 
-  defstruct [:id, :message, :timestamp, :level, :node, metadata: []]
+  # A single log line, already formatted on the node that produced it.
+  #
+  # `time` is the event's system time in microseconds. `metadata` only holds
+  # the keys the viewers asked for, with values already converted to strings.
+  # `id` is left `nil` by the handler; the page assigns it on arrival.
+
+  defstruct [:id, :level, :message, :time, :node, metadata: []]
 
   @type t :: %__MODULE__{
-          message: String.t(),
-          timestamp: timestamp(),
+          id: term(),
           level: Logger.level(),
-          metadata: Keyword.t(),
-          node: node()
+          message: String.t(),
+          time: integer(),
+          node: node(),
+          metadata: [{atom(), String.t()}]
         }
-
-  @type timestamp :: {{1970..9999, 1..12, 1..31}, {0..23, 0..59, 0..59, 0..999}}
-
-  def new(level, message, timestamp, metadata \\ [], node \\ node()) do
-    log =
-      %__MODULE__{
-        id: nil,
-        level: level,
-        message: message,
-        timestamp: timestamp,
-        metadata: metadata,
-        node: node
-      }
-
-    id = :erlang.phash2(log, 4_294_967_296)
-
-    %__MODULE__{log | id: id}
-  end
 end

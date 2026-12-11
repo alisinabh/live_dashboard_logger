@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays 06:17 UTC: finds breakage caused by new upstream releases even
+    # when nobody is pushing.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The newest Elixir/OTP pair ("1.20" / "29") is written out in the test
+# matrix and in the lint and newest-deps jobs. Dependabot does not update
+# it: change all of them when a new Elixir or OTP is released.
+#
+# The runner is pinned to ubuntu-24.04 because erlef/setup-beam has no OTP 25
+# builds for newer Ubuntu images.
+
+jobs:
+  test:
+    name: Test (Elixir ${{ matrix.beam.elixir }}, OTP ${{ matrix.beam.otp }}, Live Dashboard ${{ matrix.live_dashboard.series }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        beam:
+          # Oldest: Elixir from `elixir: "~> 1.15"` in mix.exs, with the
+          # oldest OTP that has the :peer module the cluster tests use.
+          - { elixir: "1.15", otp: "25" }
+          - { elixir: "1.20", otp: "29" }
+        live_dashboard:
+          - { series: "0.8", requirement: "~> 0.8.6" }
+          - { series: "0.9", requirement: "~> 0.9.0" }
+    env:
+      MIX_ENV: test
+      # Read by mix.exs. When the committed mix.lock is outside this
+      # requirement, `mix deps.get` resolves Live Dashboard again and keeps
+      # every other dependency at its locked version.
+      LIVE_DASHBOARD_REQUIREMENT: ${{ matrix.live_dashboard.requirement }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        id: beam
+        with:
+          elixir-version: ${{ matrix.beam.elixir }}
+          otp-version: ${{ matrix.beam.otp }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+          key: test-${{ runner.os }}-otp-${{ steps.beam.outputs.otp-version }}-elixir-${{ steps.beam.outputs.elixir-version }}-ld-${{ matrix.live_dashboard.series }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            test-${{ runner.os }}-otp-${{ steps.beam.outputs.otp-version }}-elixir-${{ steps.beam.outputs.elixir-version }}-ld-${{ matrix.live_dashboard.series }}-
+
+      - run: mix deps.get
+      - run: mix test
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        id: beam
+        with:
+          elixir-version: "1.20"
+          otp-version: "29"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+          key: lint-${{ runner.os }}-otp-${{ steps.beam.outputs.otp-version }}-elixir-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            lint-${{ runner.os }}-otp-${{ steps.beam.outputs.otp-version }}-elixir-${{ steps.beam.outputs.elixir-version }}-
+
+      - name: Fetch dependencies, failing if mix.lock is out of date
+        run: mix deps.get --check-locked
+      - run: mix deps.unlock --check-unused
+      - name: Check for retired packages and security advisories
+        run: mix hex.audit
+      - run: mix compile --warnings-as-errors
+      - run: mix format --check-formatted
+      - run: mix docs --warnings-as-errors
+      - name: Check that the Hex package builds
+        run: mix hex.build
+
+  newest-deps:
+    name: Test (newest dependencies, lockfile ignored)
+    # What someone installing the library today gets. Not run for pushes and
+    # pull requests, so an upstream release cannot block unrelated work.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: "1.20"
+          otp-version: "29"
+
+      - name: Update every dependency to the newest release mix.exs allows
+        run: mix deps.update --all
+      - run: mix test
+      - name: Fail if mix.exs excludes the newest release of a dependency
+        run: mix hex.outdated
