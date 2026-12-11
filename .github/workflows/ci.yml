@@ -9,7 +9,6 @@ on:
     # when nobody is pushing.
     - cron: "17 6 * * 1"
   workflow_dispatch:
-  workflow_call: # release.yml runs these jobs before publishing
 
 permissions:
   contents: read
@@ -19,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 # The newest Elixir/OTP pair ("1.20" / "29") is written out in the test
-# matrix, in the lint and newest-deps jobs and in release.yml. Dependabot
-# does not update it: change all of them when a new Elixir or OTP is released.
+# matrix and in the lint and newest-deps jobs. Dependabot does not update
+# it: change all of them when a new Elixir or OTP is released.
 #
 # The runner is pinned to ubuntu-24.04 because erlef/setup-beam has no OTP 25
 # builds for newer Ubuntu images.

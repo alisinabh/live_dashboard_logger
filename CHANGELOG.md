@@ -83,8 +83,8 @@ last step is optional for now: the hook still exists and does nothing.
   a few seconds
   ([#1](https://github.com/alisinabh/live_dashboard_logger/issues/1)).
 - A test suite, GitHub Actions CI (a matrix over Elixir/OTP versions and Live
-  Dashboard 0.8 and 0.9, plus a weekly run against the newest dependencies),
-  Dependabot, and Hex releases driven by tags.
+  Dashboard 0.8 and 0.9, plus a weekly run against the newest dependencies)
+  and Dependabot.
 - `mix dev`, which runs a demo application at
   <http://localhost:4040/dashboard/live_logs>.
 
