@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file. The format
 is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## v0.1.0
+## v0.1.0 (2026-12-10)
 
 The backend is rewritten as a native Erlang `:logger` handler, the page has
 new controls, and setup is a single line in the router.
