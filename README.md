@@ -9,7 +9,7 @@ that tails your application's logs in the browser as they are written, from
 every node of the cluster. Setup is one line in the router. Log lines are
 collected only while somebody has the page open.
 
-![The Live Logs page in Phoenix Live Dashboard](assets/live-logger-dashboard-screenshot.png)
+![The Live Logs page in Phoenix Live Dashboard](https://raw.githubusercontent.com/alisinabh/live_dashboard_logger/main/assets/live-logger-dashboard-screenshot.png)
 
 It is a tail, not a log store: the page shows lines logged while it is open
 and keeps nothing afterwards.

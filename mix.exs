@@ -75,8 +75,7 @@ defmodule LiveDashboardLogger.MixProject do
         "LICENSE.md": [title: "License"]
       ],
       source_url: @source_url,
-      source_ref: "v#{@version}",
-      assets: %{"assets" => "assets"}
+      source_ref: "v#{@version}"
     ]
   end
 end
