@@ -1,0 +1,22 @@
+version: 2
+
+# One pull request a week per ecosystem at most. Major version updates are
+# left out of the mix group, so each of those gets its own pull request.
+
+updates:
+  - package-ecosystem: mix
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      mix:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
